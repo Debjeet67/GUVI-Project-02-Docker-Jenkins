@@ -1,74 +1,158 @@
-# React + TypeScript + Vite
+# GUVI Project 02 – Deploy Your Code on Docker using Jenkins on AWS
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Project Overview
 
-Currently, two official plugins are available:
+This project demonstrates an automated CI/CD pipeline for deploying a React-based Kanban Dashboard application using Docker, Jenkins, Docker Hub, and AWS EC2.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Whenever a developer pushes changes to the GitHub repository, Jenkins detects the changes through SCM polling, builds a Docker image, pushes it to Docker Hub, and deploys the latest version on the EC2 instance.
 
-## React Compiler
+## Live Application
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Application URL:** http://13.60.230.109
+- **GitHub Repository:** https://github.com/Debjeet67/GUVI-Project-02-Docker-Jenkins
+- **Docker Hub Repository:** https://hub.docker.com/r/debjeetsarkar661/kanban-dashboard
 
-## Expanding the ESLint configuration
+## Technology Stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- React
+- TypeScript
+- Vite
+- Docker
+- Jenkins
+- Docker Hub
+- AWS EC2
+- Nginx
+- Git and GitHub
+- Linux (Amazon Linux 2)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## CI/CD Architecture
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```text
+Developer
+    |
+    v
+GitHub Repository
+    |
+    v
+Jenkins SCM Polling
+    |
+    v
+Checkout Source Code
+    |
+    v
+Build Docker Image
+    |
+    v
+Push Image to Docker Hub
+    |
+    v
+Pull Latest Image on AWS EC2
+    |
+    v
+Run Docker Container
+    |
+    v
+Live Kanban Dashboard
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Docker Implementation
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+The application uses a multi-stage Docker build.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+**Stage 1 – Build**
+- Uses Node.js 22 Alpine.
+- Installs dependencies using `npm ci`.
+- Builds the React application using `npm run build`.
+
+**Stage 2 – Production**
+- Uses Nginx Alpine.
+- Copies the production build from the builder stage.
+- Runs Nginx on port 8080.
+- Uses a non-root application user.
+- Includes a Docker health check.
+
+## Jenkins CI/CD Pipeline
+
+The Jenkins pipeline contains the following stages:
+
+1. **Checkout:** Retrieves the latest source code from GitHub.
+2. **Build Docker Image:** Builds a versioned Docker image using the Jenkins build number.
+3. **Push to Docker Hub:** Authenticates using Jenkins credentials and pushes versioned and latest tags.
+4. **Deploy on EC2:** Pulls the latest image and deploys the application in a Docker container.
+
+### Automated Trigger
+
+Jenkins uses SCM polling with the following schedule:
+
+```text
+H/5 * * * *
 ```
-Jenkins polling automation test.
+
+This checks the GitHub repository approximately every five minutes for changes.
+
+The automated pipeline was successfully tested by pushing a new commit to GitHub. Jenkins detected the SCM change, built and pushed Docker image version 3, and deployed the application successfully.
+
+## AWS EC2 Deployment
+
+The application is deployed on an AWS EC2 instance running Amazon Linux 2.
+
+- Application port: 80
+- Container port: 8080
+- Container name: `kanban-dashboard`
+- Restart policy: `unless-stopped`
+- Memory limit: 256 MB
+- CPU limit: 0.5 CPU
+
+The application is served through Nginx inside the Docker container.
+
+## Run Locally
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Debjeet67/GUVI-Project-02-Docker-Jenkins.git
+cd GUVI-Project-02-Docker-Jenkins
+```
+
+Install dependencies and build:
+
+```bash
+npm ci
+npm run build
+```
+
+Build the Docker image:
+
+```bash
+docker build -t kanban-dashboard .
+```
+
+Run the container:
+
+```bash
+docker run -d --name kanban-dashboard -p 8080:8080 kanban-dashboard
+```
+
+Open:
+
+```text
+http://localhost:8080
+```
+
+## Project Highlights
+
+- Multi-stage Docker build for optimized production images.
+- Non-root Docker container execution.
+- Docker health checks.
+- Docker image versioning using Jenkins build numbers.
+- Docker Hub image registry integration.
+- Automated CI/CD using Jenkins.
+- GitHub SCM polling for automatic pipeline triggering.
+- AWS EC2 deployment.
+- Container resource limits and restart policy.
+
+## Author
+
+**Debjeet Sarkar**
+
+GUVI DevOps Project – Project 02
