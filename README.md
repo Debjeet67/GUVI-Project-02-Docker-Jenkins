@@ -71,3 +71,4 @@ export default defineConfig([
   },
 ])
 ```
+Jenkins polling automation test.
